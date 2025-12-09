@@ -1,0 +1,20 @@
+{
+  "lastUpdated": "2025-01-15T12:00:00.000Z",
+  "source": "JPL Small-Body Database",
+  "note": "This is initial static data. The site will fetch live data from the API.",
+  "jpl": {
+    "object": {
+      "fullname": "C/2024 G3 (ATLAS)",
+      "des": "C/2024 G3",
+      "kind": "co",
+      "orbit_class": {
+        "name": "Comet",
+        "code": "COM"
+      }
+    },
+    "signature": {
+      "source": "NASA/JPL Small-Body Database",
+      "version": "1.0"
+    }
+  }
+}

@@ -1,8 +1,6 @@
 [build]
   publish = "."
-  command = "echo 'No build step needed - static site'"
+  command = "echo 'Static site - no build needed'"
 
-[[redirects]]
-  from   = "/*"
-  to     = "/index.html"
-  status = 200
+[functions]
+  directory = "netlify/functions"

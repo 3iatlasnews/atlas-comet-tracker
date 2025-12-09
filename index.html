@@ -1,2 +1,140 @@
-<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <title>Comet 3I / Atlas Tracker</title> <meta name="viewport" content="width=device-width, initial-scale=1"> <style> body {font-family:Arial,sans-serif;margin:2rem;background:#fafafa;color:#333;} h1 {color:#0066cc;} .loading {color:#777;} pre {background:#eee;padding:1rem;overflow:auto;} </style> </head> <body> <h1>Comet 3I / Atlas – Live Data</h1> <p id="status" class="loading">Loading latest information…</p> <pre id="output"></pre> <script> // ------------------------------------------------- // Helper: fetch JSON and pretty‑print it // ------------------------------------------------- async function loadData() { const statusEl = document.getElementById('status'); const outEl = document.getElementById('output'); try { // 1️⃣ JPL Small‑Body Database (public, no key needed for basic queries) const jplResp = await fetch('https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=3I'); const jplData = await jplResp.json(); // 2️⃣ Minor Planet Center recent observations (plain text) const mpcResp = await fetch('https://minorplanetcenter.net/web_service/search?obj=3I'); const mpcText = await mpcResp.text(); // 3️⃣ SpaceWeather news RSS (optional) const rssResp = await fetch('https://spaceweather.com/rss/comet.xml'); const rssText = await rssResp.text(); // Combine everything into a single object for display const combined = { jpl: jplData, mpc_recent_observations: mpcText.slice(0, 500) + '…', // truncate for brevity latest_news_rss: rssText.slice(0, 500) + '…' }; statusEl.textContent = '✅ Data loaded (updated on ' + new Date().toLocaleString() + ')'; outEl.textContent = JSON.stringify(combined, null, 2); } catch (e) { statusEl.textContent = '❌ Error loading data'; console.error(e); } } // Load as soon as the page renders loadData(); </script> </body> </html>
-<script> async function loadStaticData() { const status = document.getElementById('status'); const out = document.getElementById('output'); try { const resp = await fetch('data.json'); const json = await resp.json(); status.textContent = '✅ Static data (updated nightly)'; out.textContent = JSON.stringify(json, null, 2); } catch (e) { status.textContent = '❌ Could not load static data'; console.error(e); } } // Prefer static data if it exists; otherwise fall back to live fetch if (document.location.hostname.includes('netlify.app')) { loadStaticData(); } else { loadData(); // the live‑fetch version from earlier } </script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Comet C/2024 G3 (ATLAS) Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 2rem;
+      background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 100%);
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #6eb5ff;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle {
+      color: #888;
+      margin-bottom: 2rem;
+    }
+    .loading {
+      color: #ffcc00;
+    }
+    .error {
+      color: #ff6666;
+    }
+    .success {
+      color: #66ff66;
+    }
+    pre {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1.5rem;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .info-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+      border-left: 4px solid #6eb5ff;
+    }
+    .refresh-btn {
+      background: #6eb5ff;
+      color: #0a0a1a;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-top: 1rem;
+    }
+    .refresh-btn:hover {
+      background: #8ec5ff;
+    }
+    .refresh-btn:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <h1>☄️ Comet C/2024 G3 (ATLAS)</h1>
+  <p class="subtitle">Live tracking data from NASA JPL Small-Body Database</p>
+
+  <p id="status" class="loading">Loading latest information…</p>
+  <button id="refresh-btn" class="refresh-btn" onclick="loadData()">Refresh Data</button>
+
+  <div class="info-card">
+    <strong>About this comet:</strong> C/2024 G3 (ATLAS) is a notable comet discovered in 2024. This tracker displays orbital data from NASA's JPL Small-Body Database.
+  </div>
+
+  <pre id="output"></pre>
+
+  <script>
+    async function loadData() {
+      const statusEl = document.getElementById('status');
+      const outEl = document.getElementById('output');
+      const refreshBtn = document.getElementById('refresh-btn');
+
+      statusEl.textContent = 'Loading latest information…';
+      statusEl.className = 'loading';
+      refreshBtn.disabled = true;
+
+      try {
+        // Try the live API endpoint first
+        const apiResp = await fetch('/api/comet-data');
+
+        if (apiResp.ok) {
+          const json = await apiResp.json();
+          displayData(json, 'API');
+          return;
+        }
+
+        // Fall back to static data if API fails
+        console.log('API unavailable, falling back to static data');
+        const staticResp = await fetch('/data.json');
+
+        if (staticResp.ok) {
+          const json = await staticResp.json();
+          displayData(json, 'Static');
+          return;
+        }
+
+        throw new Error('Both API and static data unavailable');
+
+      } catch (e) {
+        statusEl.textContent = '❌ Could not load comet data. Please try again later.';
+        statusEl.className = 'error';
+        outEl.textContent = 'Error: ' + e.message;
+        console.error('Error loading data:', e);
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    function displayData(json, source) {
+      const statusEl = document.getElementById('status');
+      const outEl = document.getElementById('output');
+
+      const lastUpdated = json.lastUpdated
+        ? new Date(json.lastUpdated).toLocaleString()
+        : 'Unknown';
+
+      statusEl.textContent = '✅ Data loaded (Source: ' + source + ', Updated: ' + lastUpdated + ')';
+      statusEl.className = 'success';
+      outEl.textContent = JSON.stringify(json, null, 2);
+    }
+
+    // Load data when page is ready
+    loadData();
+  </script>
+</body>
+</html>
